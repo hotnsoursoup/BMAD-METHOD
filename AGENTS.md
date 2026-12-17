@@ -17,6 +17,13 @@ Open source framework for structured, agent-assisted software delivery. Skills l
 - Rules shared by every skill that reads or writes the ticket tree: `tools/ticket-tree-rules.md`.
 - Documentation conventions: `docs/_STYLE_GUIDE.md`.
 
+## Native workflow documentation
+
+- Start with the [native BMad workflow map](docs/reference/native-workflow.md) for delivery, replanning, and handoffs. Open the [decision diagram](docs-site/src/diagrams/native-workflow.svg) directly when reading locally.
+- Keep reusable native workflow documentation in `docs/reference/`. Keep project-specific workflows and rules in the repositories that use them.
+- Check native behavior against the matching revision of `skills/`, `docs/`, and upstream tests. Record the revision and distinguish source readings, observed results, and proposed practices.
+- Treat `skills/` as the source for skill behavior. Check installed copies against the pinned source when documenting an installation.
+
 ## Running and verifying
 
 - After editing code or skills — and before reporting work done, committing, or opening a PR — run `uv run --frozen tools/quality.py` and fix anything it reports (pre-commit linters, strict validators, `pytest`, help freshness, and `docs-site` checks).

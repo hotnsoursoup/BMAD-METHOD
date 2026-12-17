@@ -1,0 +1,55 @@
+<svg class="bmad-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 502" role="img" aria-labelledby="nw-title nw-desc" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle" fill="#1e354c">
+<title id="nw-title">Resolving a problem during a story</title>
+<desc id="nw-desc">Build repairs local defects. A human resolves ambiguous intent. When scope or a shared contract changes, Sofia maps the impact, requests only the affected specialist decisions and revises tickets. The dotted return recommends aligning active plans. Implementation and review lead to acceptance or a new finding.</desc>
+<defs>
+<marker id="nw-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" fill="#556d81" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<g fill="none" stroke="#556d81" stroke-width="1.5" marker-end="url(#nw-arrow)">
+<path class="edge" d="M310 32 H138 V102"/>
+<path class="edge" d="M420 53 V102"/>
+<path class="edge" d="M530 32 H702 V102"/>
+<path class="edge" d="M326 131 H233"/>
+<path class="edge" d="M514 131 H607"/>
+<path class="edge" d="M657 160 V192 H420 V225"/>
+<path class="edge" d="M702 160 V276"/>
+<path class="edge" d="M525 305 H607"/>
+<path class="edge" d="M138 160 V388 H298"/>
+<path class="edge soft" stroke-dasharray="4 4" d="M702 334 V388 H542"/>
+<path class="edge" d="M355 409 V430 H16 V3 H420 V10"/>
+<path class="edge" d="M420 409 V454"/>
+</g>
+<g fill="#f2f7fb" stroke="#80a2bd">
+<rect class="node gate" x="310" y="11" width="220" height="42" rx="21"/>
+<rect class="node" x="44" y="102" width="188" height="58" rx="3"/>
+<rect class="chip warn" x="326" y="102" width="188" height="58" rx="3" fill="#fff4dc" stroke="#ae7925"/>
+<rect class="node" x="608" y="102" width="188" height="58" rx="3"/>
+<rect class="node" x="315" y="226" width="210" height="105" rx="3"/>
+<rect class="node" x="608" y="277" width="188" height="57" rx="3"/>
+<rect class="node hot" x="299" y="367" width="242" height="42" rx="3"/>
+<rect class="chip ok" x="280" y="455" width="280" height="40" rx="20" fill="#e2f4ec" stroke="#258465"/>
+</g>
+<text class="n" x="420" y="37">What needs to change?</text>
+<text class="n" x="138" y="126">Code or plan</text>
+<text class="n" x="420" y="126">Intent is unclear</text>
+<text class="n" x="702" y="126">Scope or contract</text>
+<text class="n" x="420" y="250">Affected specialists</text>
+<text class="n" x="702" y="300">Sofia updates tickets</text>
+<text class="n" x="420" y="393">Implement, verify and review</text>
+<text class="n" x="420" y="480">Human or authorized lead accepts</text>
+<g font-size="12">
+<text class="sub mid" x="138" y="145">Build repairs the defect</text>
+<text class="sub mid" x="420" y="145">Human decides · Auto stops</text>
+<text class="sub mid" x="702" y="145">Sofia maps impact · REPLAN</text>
+<text class="sub mid" x="279" y="120">Same ticket</text>
+<text class="sub mid" x="561" y="120">Ticket changes</text>
+<text class="sub mid" x="540" y="183">Companion changes</text>
+<text class="sub mid" x="744" y="240">Contained</text>
+<text class="sub mid" x="420" y="271">John · product</text>
+<text class="sub mid" x="420" y="291">Sally · user experience</text>
+<text class="sub mid" x="420" y="311">Winston · architecture</text>
+<text class="sub mid" x="702" y="319">Preserve active plans</text>
+<text class="sub mid" x="622" y="379">Reconcile active plans</text>
+<text class="sub mid" x="34" y="245" transform="rotate(-90 34 245)">New verified finding</text>
+<text class="sub mid" x="454" y="436">Built</text>
+</g>
+</svg>
