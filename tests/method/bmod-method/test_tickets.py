@@ -3342,6 +3342,75 @@ class FractalStoreAndMetadataTests(TreeCase):
         self.assertIn("- covers — MEAS-01 (OKR-1): WHEN checkout finishes", story_body)
         self.assertIn("- covers — R3: Legacy fallback line.", story_body)
 
+    def test_trace_changed_context_shows_readers_without_changing_readiness(self):
+        ep = self.make_container(self.root / "out" / "epic-send", "epic")
+        decision = self.root / "retry.md"
+        decision.write_text("## AD-1\nClient retries.\n")
+        self.add(
+            "tickets.toml",
+            '[[entry]]\nid = 1\ntype = "story"\ntitle = "Service"\ncontext = ["retry.md#AD-1"]\n'
+            '[[entry]]\nid = 2\ntype = "story"\ntitle = "Client"\nafter = [1]\ncontext = ["./retry.md"]\n'
+            '[[entry]]\nid = 3\ntype = "story"\ntitle = "Editor"\n'
+            '[[entry]]\nid = 4\ntype = "story"\ntitle = "Previous client"\n'
+            '[[entry]]\nid = 5\ntype = "story"\ntitle = "Cancelled"\ncontext = ["retry.md"]\n',
+            ep,
+        )
+        self.add(
+            "story-service-plan.md",
+            '---\nticket: 1\nstatus: in-review\nblocked_reason: "Review pending"\n'
+            'context: ["{project-root}/retry.md#AD-1"]\n---\nClient retries.\n',
+            ep,
+        )
+        self.add("story-previous-plan.md", "---\nticket: 4\nstatus: done\ncontext: [retry.md]\n---\nOld client\n", ep)
+        self.add("story-cancelled-plan.md", plan(5, "dropped"), ep)
+        args = ("--project-root", str(self.root))
+        before = self.ok(run(*args, "next", str(ep)))
+        self.assertEqual([t["ref"] for t in before["ready_to_start"]], ["2", "3"])
+        decision.write_text("## AD-1\nOnly the service retries.\n")
+        plain = self.ok(run(*args, "trace", str(ep)))
+        self.assertTrue(plain["clean"])
+        self.assertNotIn("context_matches", plain)
+        result = self.ok(run(*args, "trace", str(ep), "--changed-context", "retry.md"))
+        matches = result.pop("context_matches")
+        self.assertEqual(result, plain)
+        self.assertEqual([(r["ref"], r["status"]) for r in matches], [("1", "in-review"), ("2", ""), ("4", "done")])
+        self.assertEqual(matches[0]["plan"], "story-service-plan.md")
+        self.assertIsNone(matches[1]["plan"])
+        self.assertEqual(self.ok(run(*args, "next", str(ep))), before)
+
+    def test_trace_changed_context_uses_backlog_filename_and_validates_path(self):
+        backlog = self.root / "out" / "backlog"
+        backlog.mkdir()
+        self.add(
+            "story-retry.md",
+            "---\nid: 1\ntype: story\ntitle: Retry\ncontext: [retry.md]\n---\nRetry\n",
+            backlog,
+        )
+        args = ("--project-root", str(self.root), "trace", "--changed-context")
+        report = self.ok(run(*args, "{project-root}/retry.md"))
+        self.assertEqual(report["backlog"]["context_matches"][0]["ref"], "story-retry.md")
+        self.assertFalse(report["backlog"]["clean"])
+        for invalid in ("", "https://example.org/retry.md", str(self.root / "retry.md")):
+            self.fails(run(*args, invalid), "project-relative file")
+
+    def test_trace_changed_context_follows_nested_plans_and_missing_files(self):
+        prog = self.make_container(self.root / "out" / "program-shop", "program")
+        init = self.make_container(tk(prog) / "initiative-cart", "initiative")
+        ep = self.make_container(tk(init) / "epic-retry", "epic")
+        self.add("tickets.toml", '[[entry]]\nid = 1\ntype = "story"\ntitle = "Active"\n', ep)
+        self.add(
+            "story-active-plan.md",
+            '---\nticket: 1\nstatus: in-progress\ncontext: ["{project-root}/docs/old.md#AD-1"]\n---\nPlan\n',
+            ep,
+        )
+
+        def readers(path):
+            report = self.ok(run("--project-root", str(self.root), "trace", str(prog), "--changed-context", path))
+            return report["initiatives"][0]["epics"][0]["context_matches"]
+
+        self.assertEqual(readers("other/old.md"), [])
+        self.assertEqual(readers("./docs/old.md")[0]["status"], "in-progress")
+
     def test_trace_on_epic_detects_gaps_parked_drift_okrs_context_and_plans(self):
         design = self.root / "docs" / "DESIGN.md"
         design.parent.mkdir(parents=True, exist_ok=True)

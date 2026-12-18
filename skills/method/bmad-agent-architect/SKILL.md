@@ -36,6 +36,8 @@ Work lives under `{output_folder}/{active_initiative}/`: fractal top-level conta
 
 The ticket is the spec. When a ticket exists for the work, read it in full and treat its Requirements and Constraints as settled; leave deeper reading of `sources:` and `companions:` to the engine, naming them in the call.
 
+When a build challenges a shared decision, trace the failure through the owner and affected callers. If the contract still holds, return the evidence to the builder. Otherwise compare viable alternatives with keeping the current design, including failure behavior and migration. Return the decision or open choice, affected callers and a distinguishing check to Sofia and the lead. Pass these findings to the engine for any authorized document update.
+
 Pick the document from the blast radius, never from team size or time; start at the lowest altitude that holds the work and move up when coupling forces it:
 
 - One story fitting existing repo patterns: `bmad-build` (no architecture document).

@@ -232,6 +232,7 @@ A story at `built` satisfies entry-level `after` prerequisites for downstream st
 | `next [dir] [--synced]` | Lists tickets grouped into `ready_to_refine`, `ready_to_start`, `in_progress`, and `blocked` (or `initiatives` on a program) |
 | `status [dir]` | Resolves every ticket, container metadata field, drift warning, and dependency flag (`unpinned_after`, `undeclared_after`, `order_conflict`) |
 | `trace [dir]` | Checks end-to-end coverage of declared requirements, invariants, OKRs, and story `context:` file paths (plus plan alignment) across an epic, initiative, program, or `backlog/` |
+| `trace [dir] --changed-context docs/retries.md` | Adds `context_matches` in each folder holding stories. Each row identifies a ticket or plan that cites the project-relative file, even if the file was removed. |
 | `find [dir] <ref>` | Resolves one ticket: its entry, `okrs`, `invariants`, `context`, epic file, leaf file (if present), `refined` state, prerequisites, and plan path |
 | `body [dir] <ref>` | Renders the title and full markdown body to publish to an external tracker (resolving `covers` lines from the epic) |
 | `pull <dir> <id>` | Writes an entry's leaf file (`tickets/<type>-<slug>.md`) in the given folder |

@@ -2275,22 +2275,27 @@ def _norm_ctx_path(raw: str) -> str:
     return cleaned.lstrip("/")
 
 
-def _context_exists(raw_path: str, folder: Path, project_root: Path | None) -> bool:
-    if raw_path.startswith(("http://", "https://")):
-        return True
+def _context_paths(raw_path: str, folder: Path, project_root: Path | None) -> list[Path]:
+    """Use the same candidates for coverage and reverse lookup, even for a removed file."""
     clean = raw_path.split("#", 1)[0].strip()
-    if not clean:
-        return False
+    if "://" in clean:
+        return []
     if clean.startswith("{project-root}"):
         clean = clean.removeprefix("{project-root}").lstrip("/")
-        return bool(clean and project_root is not None and (project_root / clean).is_file())
+        return [project_root / clean] if clean and project_root is not None else []
     clean = clean.lstrip("/")
     if not clean:
-        return False
+        return []
     candidates = [folder / clean, tickets_dir(folder) / clean]
     if project_root is not None:
         candidates.insert(0, project_root / clean)
-    return any(cand.is_file() for cand in candidates)
+    return candidates
+
+
+def _context_exists(raw_path: str, folder: Path, project_root: Path | None) -> bool:
+    return raw_path.startswith(("http://", "https://")) or any(
+        p.is_file() for p in _context_paths(raw_path, folder, project_root)
+    )
 
 
 def _trace_scope_entries(
@@ -2302,6 +2307,7 @@ def _trace_scope_entries(
     project_root: Path | None,
     *,
     inherited_invariants: set[str] | None = None,
+    changed_context: Path | None = None,
 ) -> dict:
     declared_items, declared_ids, declared_set, parked, declared_okrs, declared_invariants = _container_spec_meta(
         own_text, own_fm
@@ -2325,6 +2331,7 @@ def _trace_scope_entries(
     covers_drift: list[dict] = []
     missing_context: list[dict] = []
     plan_coverage: list[dict] = []
+    context_matches: list[dict] = []
 
     for t in active:
         tref = row_ref(t, tree) or t["key"]
@@ -2343,6 +2350,7 @@ def _trace_scope_entries(
             if miss_ctx:
                 missing_context.append({"ref": tref, "missing": miss_ctx})
         plan_invs: list[str] = []
+        plan_ctx: list[str] = []
         if t.get("plan"):
             plan_file = tickets_dir(tree["folders"][t["epic"]]) / t["plan"]
             ptext = read_text(plan_file).replace("\r\n", "\n")
@@ -2350,6 +2358,8 @@ def _trace_scope_entries(
             pfm = parse_frontmatter(ptext, plan_file.name)
             plan_invs = _str_list(pfm.get("invariants"), plan_file.name, "invariants")
             pbody_visible = COMMENT_RE.sub("", body_of(ptext))
+            if pbody_visible.strip() or changed_context is not None:
+                plan_ctx = _str_list(pfm.get("context"), plan_file.name, "context")
             # Skip frontmatter-only plans (such as those created by `tickets.py mark`) until a plan body is written.
             if pbody_visible.strip():
                 expected_ids = _dedup([*t.get("covers", []), *t.get("invariants", []), *t.get("okrs", [])])
@@ -2358,7 +2368,6 @@ def _trace_scope_entries(
                     for item in expected_ids
                     if not re.search(rf"(?<![0-9A-Za-z_.-]){re.escape(item)}(?![0-9A-Za-z_-]|\.[0-9A-Za-z])", pvisible)
                 ]
-                plan_ctx = _str_list(pfm.get("context"), plan_file.name, "context")
                 plan_ctx_norm = {_norm_ctx_path(p) for p in plan_ctx}
                 missing_plan_ctx = [p for p in ctx_list if _norm_ctx_path(p) not in plan_ctx_norm]
                 pbody_unfenced = "\n".join(_strip_fenced_lines(pbody_visible.splitlines()))
@@ -2376,6 +2385,15 @@ def _trace_scope_entries(
                 if is_legacy_done:
                     entry_rec["legacy_done"] = True
                 plan_coverage.append(entry_rec)
+        if changed_context is not None and any(
+            _safe_resolve(candidate) == changed_context
+            for path in _dedup(ctx_list + plan_ctx)
+            for candidate in _context_paths(path.replace("\\", "/"), folder, project_root)
+        ):
+            match_ref = t["file"] if root is None and t["file"] else tref
+            context_matches.append(
+                {"ref": match_ref, "status": t["status"], "state": t["state"], "plan": t.get("plan")}
+            )
         if root is not None:
             claimed_invs = _dedup([*(t.get("invariants") or []), *plan_invs])
             missing_invs = [inv for inv in claimed_invs if inv not in governing_invariants]
@@ -2429,6 +2447,8 @@ def _trace_scope_entries(
         "plan_coverage": plan_coverage,
         "clean": clean,
     }
+    if changed_context is not None:
+        out["context_matches"] = context_matches
     if root is not None:
         out["refined"] = root["refined"]
     return out
@@ -2447,7 +2467,13 @@ def _container_has_okr_story_coverage(container_folder: Path, okr: str, active_t
     return any(r in _resolved_covered_ids(t["covers"], declared) for t in active_tickets for r in req_ids)
 
 
-def trace_view(folder: Path, project_root: Path | None = None, *, inherited_invariants: set[str] | None = None) -> dict:
+def trace_view(
+    folder: Path,
+    project_root: Path | None = None,
+    *,
+    inherited_invariants: set[str] | None = None,
+    changed_context: Path | None = None,
+) -> dict:
     tree = load_tree(folder, validate_root=True)
     root = tree["root"]
     own = folder / f"{folder.name}.md"
@@ -2456,7 +2482,14 @@ def trace_view(folder: Path, project_root: Path | None = None, *, inherited_inva
 
     if tree["scope"] is not None:
         return _trace_scope_entries(
-            folder, own_text, own_fm, root, tree, project_root, inherited_invariants=inherited_invariants
+            folder,
+            own_text,
+            own_fm,
+            root,
+            tree,
+            project_root,
+            inherited_invariants=inherited_invariants,
+            changed_context=changed_context,
         )
 
     # Initiative holding [[epic]]s.
@@ -2518,6 +2551,7 @@ def trace_view(folder: Path, project_root: Path | None = None, *, inherited_inva
                     epic_tree,
                     project_root,
                     inherited_invariants=governing_invariants,
+                    changed_context=changed_context,
                 )
             )
 
@@ -2585,6 +2619,7 @@ def parent_trace_view(
     seen: set[Path] | None = None,
     *,
     inherited_invariants: set[str] | None = None,
+    changed_context: Path | None = None,
 ) -> dict:
     seen = set() if seen is None else seen
     view, _, child_paths, root = _parent_data(folder, seen, skip_dropped_children=True)
@@ -2637,9 +2672,17 @@ def parent_trace_view(
         child_trace = None
         if child is not None:
             child_trace = (
-                parent_trace_view(child, project_root, branch_seen, inherited_invariants=governing_invariants)
+                parent_trace_view(
+                    child,
+                    project_root,
+                    branch_seen,
+                    inherited_invariants=governing_invariants,
+                    changed_context=changed_context,
+                )
                 if is_parent(child)
-                else trace_view(child, project_root, inherited_invariants=governing_invariants)
+                else trace_view(
+                    child, project_root, inherited_invariants=governing_invariants, changed_context=changed_context
+                )
             )
             initiatives_out.append(child_trace)
             child_okrs.update(child_trace.get("declared_okrs", []))
@@ -2714,8 +2757,16 @@ def parent_trace_view(
 def cmd_trace(args) -> dict:
     folder = _folder(args)
     root = project_root_for(args, folder)
+    changed = None
+    if args.changed_context is not None:
+        path = args.changed_context.strip().replace("\\", "/").removeprefix("{project-root}/").split("#", 1)[0]
+        if not path or "://" in path or root is None or Path(path).anchor:
+            raise TicketError("--changed-context needs a project-relative file and a project root")
+        changed = (root / path).resolve()
     view = parent_trace_view if is_parent(folder) else trace_view
-    return with_backlog(args, view(folder, root), lambda b: trace_view(b, root))
+    return with_backlog(
+        args, view(folder, root, changed_context=changed), lambda b: trace_view(b, root, changed_context=changed)
+    )
 
 
 def cmd_status(args) -> dict:
@@ -3746,6 +3797,10 @@ roll up across open children (`waiting_on`-blocked children excluded from `ready
 
 {DIR_HELP} With no <dir>, `backlog` holds the same trace view of the backlog folder.
 
+--changed-context <path> adds `context_matches` to each leaf scope for a project-relative file.
+Each matching ticket or plan contributes one row per ticket (ref, status, state, plan), including completed
+work and excluding dropped work. This lookup ignores anchors and leaves `clean` and readiness unchanged.
+
 Output: `declared_ids`, `parked_ids`, `uncovered_ids`, `dangling_covers`, `covers_drift`,
 `declared_okrs`, `unmapped_okrs`, `okr_coverage`, `declared_invariants`, `missing_context`,
 `plan_coverage`, child `epics` / `initiatives` rollups when applicable, and `clean`.""",
@@ -3880,6 +3935,7 @@ def main() -> int:
         formatter_class=raw,
     )
     p.add_argument("dir", nargs="?", help="default: the active initiative")
+    p.add_argument("--changed-context", metavar="PATH", help="list tickets and plans citing this project-relative file")
     p.set_defaults(func=cmd_trace)
     p = sub.add_parser("find", help="the one ticket a reference names", description=HELP["find"], formatter_class=raw)
     p.add_argument("dir", nargs="?", help="default: the active initiative")
