@@ -17,6 +17,14 @@ Open source framework for structured, agent-assisted software delivery. Skills l
 - Rules shared by every skill that reads or writes the ticket tree: `tools/ticket-tree-rules.md`.
 - Documentation conventions: `docs/_STYLE_GUIDE.md`.
 
+## Workspace branch
+
+The fork's delivery branch is `workspace` on `origin`. Use `upstream` for comparison. Keep shared behavior, tests and documentation together here. Put project-specific decisions in each project's own rules.
+
+For an isolated install, run `uv run tools/dogfood.py --project-root <checkout> --source https://github.com/hotnsoursoup/BMAD-METHOD/tree/<tested-commit>/skills --agents codex --module-answers <answers.toml>`. Use an initialized Git checkout. Supply the team's setup answers for a new install. Omit the answers on refresh.
+
+Check the fork, full commit and selected skills in the target's `skills-lock.json`. Verify the installed ticket script and render the actual entry points. The module version and upstream update check alone cannot identify a fork revision.
+
 ## Native workflow documentation
 
 - Start with the [native BMad workflow map](docs/reference/native-workflow.md) for delivery, replanning, and handoffs. Open the [decision diagram](docs-site/src/diagrams/native-workflow.svg) directly when reading locally.

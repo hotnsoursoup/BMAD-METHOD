@@ -46,9 +46,16 @@ from _common import reconfigure_stdio  # noqa: E402
 
 DEFAULT_SKILLS = (
     "bmad",
+    "bmod-core-tools",
+    "bmad-facilitate",
     "bmod-method",
     "bmad-agent-po",
+    "bmad-agent-dev",
+    "bmad-agent-pm",
+    "bmad-agent-ux-designer",
+    "bmad-agent-architect",
     "bmad-build",
+    "bmad-build-auto",
     "bmad-code-review",
     "bmad-retrospective",
     "bmad-walkthrough",
@@ -133,7 +140,7 @@ def install_skills(project_root: Path, source: str, skills: list[str], agents: l
     print(f"installed {len(skills)} skills from {source}")
 
 
-def setup_bmad(project_root: Path) -> None:
+def setup_bmad(project_root: Path, module_answers: Path | None = None) -> None:
     found = sorted(project_root.glob(".*/skills/bmad/scripts/setup.py"))
     if not found:
         fail("the install left no .*/skills/bmad/scripts/setup.py")
@@ -149,6 +156,7 @@ def setup_bmad(project_root: Path) -> None:
             "--project-root", str(project_root),
             "--skill", str(skill),
             *[arg for script in scripts for arg in ("--root", str(script.parents[2]))],
+            *(["--module-answers", str(module_answers)] if module_answers else []),
         ],
         project_root,
     )  # fmt: skip
@@ -197,11 +205,15 @@ def main() -> int:
     parser.add_argument("--source", help="where `npx skills add` installs from; default the project root")
     parser.add_argument("--skills", nargs="+", help="skills to install")
     parser.add_argument("--agents", nargs="+", help="agents to install for")
+    parser.add_argument("--module-answers", type=Path, help="TOML answers for BMad setup in a fresh checkout")
     parser.add_argument("--custom-from", type=Path, help="a folder whose files are copied into _bmad/custom")
     parser.add_argument("--reset", action="store_true", help="first remove the installed skills and _bmad")
     args = parser.parse_args()
 
     project_root = args.project_root.resolve()
+    answers = args.module_answers.resolve() if args.module_answers else None
+    if answers is not None and not answers.is_file():
+        fail(f"module answers file {answers} not found")
     main = main_checkout(project_root)
     settings = local_settings(project_root, main)
     source = args.source or settings.get("source") or str(project_root)
@@ -219,7 +231,7 @@ def main() -> int:
     if args.reset:
         reset(project_root, main)
     install_skills(project_root, source, skills, agents)
-    setup_bmad(project_root)
+    setup_bmad(project_root, answers)
     if custom_from:
         copy_custom(project_root, custom_from)
     point_tickets(project_root, main)
