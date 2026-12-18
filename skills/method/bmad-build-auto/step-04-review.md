@@ -14,6 +14,8 @@
 
 ## INSTRUCTIONS
 
+Before using prior findings or modifying code, check the current decision against the plan and the affected caller. On conflict, HALT with status `blocked` and blocking condition `decision pending`, naming the owner and the conflict.
+
 Change `{plan_file}` status to `in-review` in the frontmatter before continuing.
 
 {% if workflow.review == "none" %}
@@ -67,7 +69,7 @@ Write `lenses_ran` — the ids launched, in launch order — to `{plan_file}` fr
 
 1. Once every lens has reported — and not before — render a verdict on each finding, ahead of any deduplication or grouping. Disregard any severity a reviewing subagent assigned — they lack the context to grade.
 
-   If `## Review Triage Log` already has rows — a loopback, a resumed review, or a follow-up pass on a `built` or `done` plan — check each finding against them first. Same location and same claim as a logged row, and the code there still reads as the row describes: keep the row's verdict and route, write the row again with `carried` in front of the evidence, skip verification, and never patch or defer it again. Verify everything else as below.
+   Carry a previous rejection or deferral from `## Review Triage Log` only while the claim, code, callers, decision and evidence still match. Prefix its evidence with `carried` and avoid duplicate deferrals. Verify all other findings, including a defect that survived a repair.
 
    For each finding:
    - A gap finding from the verification-gap lens arrives pre-verified — that lens's evidence rules made it read the tests and run the searches it cites, and triage trusts the claim as filed. Skip verification and render the verdict from the filed evidence. Its `Other findings` are verified like everything else.
@@ -90,8 +92,11 @@ Write `lenses_ran` — the ids launched, in launch order — to `{plan_file}` fr
    All remaining findings continue to grouping.
 
 2. Group the survivors by shared root cause — two findings belong in one entry only when the same defect produced both. Same location alone is not a shared root cause, and neither is a shared fix. An entry carries every member's verified bad outcome and the highest verdict among them (`high` > `medium` > `low` > `maybe-false`).
+
+   If a repair fails again or moves the failure to another caller, log the failed assumption and a distinguishing check in `## Plan Change Log`. When intent still holds and no distinct repair is supported, record what evidence is missing in the triage log and HALT with status `blocked` and blocking condition `review repair stalled`.
+
 3. Route each entry into exactly one triage category. A group that includes verified `high`, `medium`, or `low` members routes by its highest such verdict — not to defer just because a member is `maybe-false`. The first three are **this change's problem** — caused or exposed by the current change. The last is **not this change's problem**.
-   - **intent_gap** — caused by the change; cannot be resolved from the plan because the captured intent is incomplete. Do not infer intent unless there is exactly one possible reading.
+   - **intent_gap** — fixing this change requires a decision the plan leaves open or revising an agreed behavior. Return a shared decision to the lead for replanning.
    - **bad_plan** — caused by the change, including direct deviations from the plan. The plan should have been clear enough to prevent it. When in doubt between bad_plan and patch, prefer bad_plan — a plan-level fix is more likely to produce coherent code.
    - **patch** — caused by the change; its smallest fix is trivial, adds no public surface, and guards no state you did not demonstrate. Just part of the diff. A finding whose smallest fix fails any of those conditions routes to intent_gap when the plan does not settle that fix, otherwise to bad_plan.
    - **defer** — pre-existing issue not caused by this change; or an entry whose members are all `maybe-false` and the claim, if true, would be `medium` or `high` — record that severity marked unverified, plus what would settle it (if it would only be `low`, reject it with the same note); or any entry whose fix edits agent-context files (CLAUDE.md, AGENTS.md, rules, etc).
@@ -104,9 +109,9 @@ Write `lenses_ran` — the ids launched, in launch order — to `{plan_file}` fr
      - `[verdict]` `[intent_gap|bad_plan|patch|defer|reject]` <finding summary> — <evidence: the refutation for false, what would settle it for maybe-false, the action taken for patches, why a rejected low was not worth fixing>
    ```
    One row per finding from every lens, in the order the lenses reported them; `<total>` must equal the number of findings the lenses reported — a finding missing from the log is a triage failure. Members of a grouped entry keep their own rows and share the route.
-5. Process entries in cascading order. If intent_gap exists, lower entries are moot; follow the intent_gap branch below. If bad_plan exists, lower entries are moot since code will be re-derived. If neither exists, process patch and defer normally. Before each bad_plan loopback, read `{plan_file}` frontmatter `review_loop_iteration` (missing means `0`), increment it by 1, and write it back. If it exceeds 5, append the triage-log entry for this pass, then HALT with status `blocked` and blocking condition `review repair loop exceeded 5 iterations (non-convergence)`.
-   - **intent_gap** — Root cause is inside `<intent-contract>`. Save the attempted change as a patch file beside `{plan_file}`, named after it with `.patch` for `.md`, and reference it from the triage-log entry, then revert code changes. Append the triage-log entry for this pass, then HALT with status `blocked`, blocking condition `intent gap`, and include the unresolved questions and the saved patch path.
-   - **bad_plan** — Root cause is outside `<intent-contract>`. Do not modify content inside `<intent-contract>`. Before reverting code: extract KEEP instructions for positive preservation (what worked well and must survive re-derivation). Revert code changes. Read the `## Plan Change Log` in `{plan_file}` and strictly respect all logged constraints when amending the sections outside `<intent-contract>` that contain the root cause. Append a new change-log entry recording: the triggering finding, what was amended, the known-bad state avoided, and the KEEP instructions. Append the triage-log entry for this pass, recording in each bad_plan row the amendment it triggered. Read fully and follow `{{ rendered("step-03-implement.md") }}` to re-derive the code, then this step will run again.
+5. Process entries in cascading order. If intent_gap exists, lower entries are moot; follow the intent_gap branch below. If bad_plan exists, lower entries are moot since code will be re-derived. If neither exists, process patch and defer normally. Before each bad_plan loopback, read `{plan_file}` frontmatter `review_loop_iteration` (missing means `0`), increment it by 1, and write it back. If it exceeds 5, HALT with status `blocked` and blocking condition `review repair loop exceeded 5 iterations (non-convergence)`.
+   - **intent_gap** — Root cause is inside `<intent-contract>`. Save the attempted change as a patch file beside `{plan_file}`, named after it with `.patch` for `.md`, and reference it from the triage-log entry, then revert only this attempt’s code changes. HALT with status `blocked`, blocking condition `intent gap`, and include the unresolved questions and the saved patch path.
+   - **bad_plan** — Root cause is outside `<intent-contract>`. Do not modify content inside `<intent-contract>`. Before reverting code: extract KEEP instructions for positive preservation (what worked well and must survive re-derivation). Revert only this attempt’s code changes. Use `## Plan Change Log` to retain valid constraints when amending the sections outside `<intent-contract>` that contain the root cause. Append a new change-log entry recording: the triggering finding, what was amended, the known-bad state avoided, and the KEEP instructions. Link each amendment to its triage row. Read fully and follow `{{ rendered("step-03-implement.md") }}` to re-derive the code, then this step will run again.
    - **patch** — Auto-fix. These are the only findings that survive loopbacks.
 {% if workflow.route == "oneshot" %}
      Apply the patches yourself.
@@ -131,7 +136,7 @@ Write `lenses_ran` — the ids launched, in launch order — to `{plan_file}` fr
      On oneshot, or if the full-route subagent cannot be continued, apply the patches yourself.
   {% endif %}
 {% endif %}
-     Then re-run the commands in `{plan_file}`'s `## Verification` section (or perform its manual checks); if verification fails and the failure cannot be fixed, HALT with status `blocked` and blocking condition `patch verification failed`. Rewrite `{diff_file}` so it reflects the patched tree. Append the triage-log entry for this pass, recording in each patched row the fix applied.
+     Then re-run the commands in `{plan_file}`'s `## Verification` section (or perform its manual checks); if verification fails and the failure cannot be fixed, HALT with status `blocked` and blocking condition `patch verification failed`. Rewrite `{diff_file}` so it reflects the patched tree. Record each fix against its existing triage row.
    - **defer** — Update the single `deferred` list in `{plan_file}` frontmatter. If the field is absent (including on plans created before this field existed), add it once as an empty list. If it is `deferred: []`, replace that empty value when adding the first item; otherwise append to the existing list. Preserve every existing item, do not look for duplicates, and never add a second `deferred:` key. Serialize free-form values as YAML block scalars so characters such as `:`, `#`, quotes, and line breaks remain data. Each item uses this shape:
      ```yaml
      deferred:
@@ -147,6 +152,8 @@ Write `lenses_ran` — the ids launched, in launch order — to `{plan_file}` fr
 {% endif %}
 
 ## Finalize
+
+Recheck any governing decision against the actual diff. On conflict, HALT with status `blocked` and blocking condition `decision pending`. If required build evidence is missing, even after deferral or with review disabled, run the check or HALT with status `blocked` and blocking condition `implementation verification failed`. Identify the caller and check needed to resume. Report any acceptance-only evidence still owed to the lead.
 
 The final status is `built`, or `done` on a follow-up pass of a plan that was `done`.
 

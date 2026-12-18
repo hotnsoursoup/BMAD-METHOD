@@ -12,29 +12,33 @@ Each run needs a clean working tree on a branch that fits the ticket's epic, and
 
 ## The loop
 
-1. Run `tickets.py next` and take the first `ready_to_start` row. Skip a `hitl` row and say so: the run does not read `hitl`, and part of that ticket needs a person.
-2. Honor the row's checkpoints, which the run never reads. `plan_checkpoint` on a ticket Sofia refined (`refined` in `find`'s output): a person approves its story file before the run. On one she did not: start the run with `Halt after planning.`, which stops it at `ready-for-dev`, wait for a person to approve the plan, then start it again. `done_checkpoint`: after that ticket's run, wait until a person says to continue.
-3. Start a worker whose whole instruction is to run the `bmad-build-auto` skill on `ticket <ref>`. The word `ticket` is required: a bare ref is read as a loose description, and its plan and status never reach the tree.
+You own the outcome across workers. Respect the user's scope, checkpoints and stop conditions. A worker stops at its own boundary. Continue other authorized work when its assumptions still hold and it has a clean checkout.
+
+1. Run `tickets.py next`. Take the first eligible `ready_to_start` row. Skip `hitl`, existing holds and unresolved returns from this run. Check the input the next ticket actually needs. A producer waiting in review can still supply a valid contract.
+2. Enforce `plan_checkpoint` only when set. Get human approval of a refined story before dispatch. For an unrefined entry with this checkpoint, add `Halt after planning.` to the invocation, then wait for `ready-for-dev` and human approval of the plan before resuming.
+3. Dispatch `bmad-build-auto` on `ticket <ref>` with the assigned checkout, applicable instructions, governing decision and holds. A bare ref becomes loose intent. Give the worker one ticket only.
 
    {{ workflow.unattended_worker }}
-4. Read the result from the plan at `find`'s `plan`, or from `tickets.py status`.
-   - `built`: the run finished. `followup_review_recommended: true` means review fixed a high finding or several medium ones: run the same ticket again, which goes straight to a fresh review pass.
-   - `blocked`: see Blocked runs.
-   - `deferred` in the frontmatter lists findings the run set aside: carry them into the report.
-5. Run `next` again and repeat until nothing is ready, a checkpoint waits for a person, or the user's limit is reached.
+4. Wait for the worker to finish. Read this run's `## Auto Run Result` at the plan returned by `find`, or its fallback in `{{ initiative_folder }}`. Reconcile it with frontmatter and the actual checkout. A stale, missing or contradictory result needs investigation before another dispatch.
+5. For `built`, verify finalization and required evidence on the delivered revision. When `done_checkpoint` is set, wait for human approval before continuing. Review any `deferred` items that could defeat acceptance. Follow `followup_review_recommended` with a fresh review of the named risk. If it recurs, diagnose it before another pass.
+6. For a block or changed premise, follow Recovery. Run `next` again within the user's limits until no eligible work remains.
 
-## Blocked runs
+## Recovery
 
-The reason is `blocked_reason` in the plan, with detail under `## Auto Run Result`; together they say what to fix. Two reasons need more: on `unclear intent` or `intent gap` the user answers and Sofia writes the answer into the ticket; on `review repair loop exceeded 5 iterations (non-convergence)` a person builds the ticket with `bmad-build`.
+Use the plan's `blocked_reason`, attempt history and evidence. For a fallback `bmad-build-auto-result-*.md`, identify the exact failed assignment even if the board still lists it as ready. Do not redispatch an unchanged failure.
 
-A run that could not resolve its ticket leaves its reason in a `bmad-build-auto-result-*.md` file in `{{ initiative_folder }}`, and the tree still shows the ticket as ready: report it instead of starting it again.
+- **Same required behavior.** Obtain missing evidence or change the failed approach. For a stalled repair or exhausted loop, hand the failure and a distinguishing check to interactive Build. Preserve the attempt history.
+- **Unclear or changed behavior.** The user decides scope. Give changed requirements or shared decisions to Sofia for `REPLAN`. For a changed file, use `tickets.py trace <container> --changed-context <project-relative path>` and inspect actual callers. Notify affected active builders directly. Pending work needs only the applicable change, accepted work an agreed follow-up.
+- **Before retry.** Verify the named owner released any hold and the evidence addresses the cause. Have the builder reconcile the plan with the authorized answer, retaining the baseline and logging what changed and why. Obtain renewed approval for changed intent. Both builders preserve draft intent, so changing status alone can replay the defect.
 
-A blocked plan halts every later run of its ticket. To retry, fix the cause, then run `tickets.py mark <ref> <status>` with the status to resume from, which clears the block: `draft` plans again, `ready-for-dev` or `in-progress` implements, `in-review` reviews.
+For a saved intent-gap patch, restore only the authorized change after checking the baseline and patch applicability. Verify it before returning to review. If the approach must change, replan.
 
-When review halts on `intent gap`, the run saves the attempted change as a `.patch` file beside the plan, names it in the plan, and reverts the code. The patch shows which reading of the intent was built. Once the ticket says which reading is right: if it is the one built, `git apply` the patch, mark the ticket `in-review` and run it again; if not, mark it `draft` and the run plans again.
+Once the cause is resolved and clearance is authorized, use `tickets.py mark <ref> <status>`. Resume planning at `draft`, implementation at `ready-for-dev` or `in-progress`, review at `in-review`. Recheck applicable checkpoints before dispatch.
 
 ## Hand back
 
-Report per ticket: its `status`, its commits (`baseline_revision` to the next ticket's, or to `HEAD` for the last), what was deferred, and for a blocked one the reason and what clears it. The runs commit locally and never push. Say which tickets now wait for the user to accept them.
+For a recovered shared decision, verify the original failure at the affected consumer and check an unaffected path. Reuse proof while the inputs, implementation and assumptions still match. Mark `done` only with acceptance authority and required approvals.
+
+Report actual revisions per checkout, deferred work and tickets awaiting acceptance. For each unresolved item name the owner, release condition and next check. Runs commit locally and never push.
 
 {{ workflow.unattended_after }}

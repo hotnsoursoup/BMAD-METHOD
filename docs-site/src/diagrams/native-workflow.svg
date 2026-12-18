@@ -1,6 +1,6 @@
 <svg class="bmad-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 502" role="img" aria-labelledby="nw-title nw-desc" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle" fill="#1e354c">
 <title id="nw-title">Resolving a problem during a story</title>
-<desc id="nw-desc">Build repairs local defects. A human resolves ambiguous intent. When scope or a shared contract changes, Sofia maps the impact, requests only the affected specialist decisions and revises tickets. The dotted return recommends aligning active plans. Implementation and review lead to acceptance or a new finding.</desc>
+<desc id="nw-desc">Build repairs local defects. A human resolves ambiguous intent. When scope or a shared contract changes, Sofia maps the impact, requests only the affected specialist decisions and revises tickets. The dotted return sends the decision to active builders for reconciliation. Implementation and review lead to acceptance or a new finding.</desc>
 <defs>
 <marker id="nw-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" fill="#556d81" d="M0 0 L10 5 L0 10 z"/></marker>
 </defs>

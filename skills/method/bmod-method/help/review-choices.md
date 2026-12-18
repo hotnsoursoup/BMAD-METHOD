@@ -18,7 +18,7 @@ related: [method/validation-skills, method/implementation-skills]
 
 - Re-run review on a `built` plan by passing that plan to `bmad-build`. Once `done`, use `bmad-code-review`.
 - `bmad-code-review` accepts PRs, branches, commits, or diffs (supply the ticket/plan/intent so it judges against intent, not just code style; defaults to `thorough`).
-- Stop when findings are minor corner cases. Real findings on a third pass point to a weak spec or inconsistent repo rules — fix those upstream instead of looping review.
+- An explicitly read-only assessment reports in chat. When a defect recurs, check the last fix against the governing decision. A local repair stays with the builder. An unsettled change to shared behavior needs the decision owner.
 - **Slow reviews:** Caused by `thorough` multi-lens depth, bloated `AGENTS.md`, huge source files, or serial subagents; offer `quick`.
 - **Human review:** Use `bmad-walkthrough` for guided human comprehension/sign-off; `bmad-retrospective` runs whole-epic review at epic end.
 - **Customize:** `bmad-customize` sets default depth per skill and adds, replaces, disables, or re-targets lenses.

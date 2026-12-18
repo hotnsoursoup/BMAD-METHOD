@@ -7,6 +7,8 @@
 
 ## INSTRUCTIONS
 
+For either route, include governing files in `context:`. Where a decision constrains the work, name its section, effect, allowed edits and required check in the plan. On replanning preserve the baseline, previous attempts, review count and outstanding holds. A status reset alone cannot revise approved intent.
+
 1. Draft resume check. If `{plan_file}` exists with `status: draft`, read it and capture the verbatim `<frozen-after-approval>...</frozen-after-approval>` block as `preserved_intent`. Otherwise `preserved_intent` is empty.
 2. Investigate the codebase. When you can, send deep searches to subagents and wait for them in this turn. Tell them to return short summaries only, so this session does not fill up with their notes. Keep only what the work needs: the specific files, symbols or lines, what to reuse, and what not to change. Write that into the Code Map. Do not retell the investigation when implementation starts — the plan already has it.
 

@@ -24,7 +24,7 @@ The outcome is a reviewed change and a user who knows whether another pass is wo
 
 Another pass is worth it after material fixes, or when an unattended run set `followup_review_recommended`. The depth a build ran at, skipped included, was the user's choice and is no reason by itself.
 
-Stop when the findings are mostly minor notes about unlikely corner cases. Real findings on a third pass point outside the change, at a weak ticket, a weak design, or unclear rules in AGENTS.md: say so.
+Stop when findings are mostly minor. If a defect returns or moves to another caller, check what the last fix assumed. Return evidence of a local failure to the builder and a disputed shared decision to the lead. A pass count alone cannot identify the cause.
 
 ## Running `bmad-code-review`
 
@@ -35,7 +35,7 @@ Stop when the findings are mostly minor notes about unlikely corner cases. Real 
 
 ## What comes back
 
-Findings come back as patch, decision needed or defer. With a plan they are appended to its `## Code Review` section; without one they stay in the chat. The review never changes a ticket's `status`.
+Findings come back as patch, decision needed or defer. An explicitly read-only assessment stays in chat. Otherwise, with a plan they are appended to its `## Code Review` section. The review never changes a ticket's `status`.
 
 ## When it is slow
 

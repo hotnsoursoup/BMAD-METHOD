@@ -6,6 +6,8 @@
 
 ## INSTRUCTIONS
 
+For either route, include governing files in `context:`. Where a decision constrains the work, name its section, effect, allowed edits and required check in the plan. On replanning preserve the baseline, previous attempts, review count and outstanding holds. A status reset alone cannot revise approved intent.
+
 1. Draft resume check. If `{plan_file}` exists with `status: draft`, read it and capture the verbatim `<intent-contract>...</intent-contract>` block as `preserved_intent_contract`. Otherwise `preserved_intent_contract` is empty.
 2. Investigate codebase. _Read the code yourself for narrow, localized tasks. Isolate deep exploration in synchronous subagents: instruct them to give you distilled summaries only, and plan from those summaries._ Decide which findings actually matter for execution — the specific files, symbols/lines, reuse points, and read-only constraints — and carry those forward for the Code Map. This is where the investigation lands: the plan preserves it so it is never re-narrated to the implementer at dispatch time.
 

@@ -11,19 +11,31 @@ followup_pass: '' # set at runtime when a `built` or `done` plan is re-dispatche
 - Treat the invocation intent as workflow input, not as a substitute for step-02 investigation and plan generation.
 - **EARLY EXIT** means: stop this step immediately, then read and follow the target file. Return here only if a later step explicitly says to loop back.
 
-## Intent check (do this first)
+## Current decision
+
+On every resume, including a direct plan path, check before any EARLY EXIT or status change. Honor blocked and dropped stops first.
+
+For a nonempty `ticket` in the plan, use `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find <owning container or backlog folder> <ticket>` unless already resolved this run. Require the same plan path and set `ticket_args` from this lookup. Read the current ticket, epic and relevant companions.
+
+If the link fails or a hold applies to this work, clear `plan_file` and `ticket_args` before HALT with status `blocked`. Include the requested ticket or plan path and the reason in the fallback so the original plan stays intact.
+
+For new and resumed work, compare the plan with the assignment, checkout and current governing sections, even if paths and IDs match. Apply updated instructions within their scope. Test a reported diagnosis against evidence.
+
+On a superseded decision, HALT with status `blocked` and blocking condition `decision pending`, using the fallback above for a `done` plan. Preserve code and baseline. Name the conflict, owner and evidence needed to resume.
+
+## Intent check
 
 Use the invocation prompt as the intent.
 
 The invocation prompt names a ticket from the tree when it calls a reference a ticket (such as `ticket 1.2`, a ticket file's name, or a ticket's title), or points to a file whose frontmatter `type` is `story`, `spike`, or `bug`, whatever its `status`. A ref or title it does not present as a ticket is not one. Resolve a named ticket's plan, entry, and prerequisites with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find <ref>`; for a ticket file, pass its folder before its file name. Non-zero exit → HALT with status `blocked` and blocking condition `ticket not resolved`, with find's error. Otherwise follow **Ticket resolution** (below).
 
-If the invocation prompt explicitly points to an existing plan file with recognized `status` frontmatter, set `plan_file`, then **EARLY EXIT** to the appropriate step:
+For an existing plan with a recognized `status`, set `plan_file`, apply **Current decision**, then **EARLY EXIT** to the appropriate step:
 - `draft` → `{{ rendered("step-02-plan.md") }}`
 - `ready-for-dev` or `in-progress` → `{{ rendered("step-03-implement.md") }}`
 - `in-review` → `{{ rendered("step-04-review.md") }}`
 - `blocked` → HALT with status `blocked` and blocking condition `blocked plan supplied`.
 - `dropped` → HALT with status `blocked` and blocking condition `dropped plan supplied`.
-- `built` or `done` → set `review_loop_iteration` to `0` in the frontmatter and set `followup_pass` to `true`, then **EARLY EXIT** to `{{ rendered("step-04-review.md") }}` for a fresh review pass.
+- `built` or `done` → remember the incoming status, set `review_loop_iteration` to `0` in the frontmatter and set `followup_pass` to `true`, then **EARLY EXIT** to `{{ rendered("step-04-review.md") }}` for a fresh review pass.
 
 Otherwise, treat the invocation prompt as starting intent. This may be a story ID, ticket ID, a ticket file whose `type` is `initiative` or `epic` (read it in full), another file path, short description, or longer free-form intent. Do not infer workflow state from non-plan files.
 If the invocation prompt does not contain enough intent to identify what to implement, HALT with status `blocked` and blocking condition `unclear intent`.
@@ -36,7 +48,7 @@ This runs on the output of `tickets.py find` for one ticket. Set `ticket_args` t
 
 Do not re-read `sources:` (the ticket already distills them). Read the `References` and `companions:` relevant to this change (such as UX `DESIGN.md`, `EXPERIENCE.md`, mockups, and architecture contracts), and follow a container's `parent:` only when the epic defers something upward.
 
-Never write to a ticket file, and never run `pull`; only HALT runs `mark`. The one exception: when this build leaves something a later ticket of the same epic must act on, add one line naming it with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" note <find's folder> <entry id> "<note>"`, and record it in `## Implementation Notes`.
+Never write to a ticket file, and never run `pull`; only HALT runs `mark`. The one exception: when this build leaves something a later ticket of the same epic must act on, add one line naming it with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" note <find's folder> <entry id> "<note>"`, and record it in `## Implementation Notes`. Only `note` unstarted tickets. For work already started, tell the lead which assumption changed and which builder needs it.
 
 - When the file at find's `plan` exists on disk, treat it as a plan file the invocation prompt pointed to and route it by its `status` (above).
 - Otherwise set `plan_file` to find's `plan`; the plan's frontmatter carries `ticket` set to find's `id`, or to the stem of find's `story_file` when `id` is null, never its `ref`. Continue to INSTRUCTIONS, skipping item 5.

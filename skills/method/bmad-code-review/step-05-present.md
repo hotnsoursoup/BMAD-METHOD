@@ -6,8 +6,9 @@ deferred_work_file: '{{ initiative_folder }}/deferred-work.md'
 
 ## RULES
 
-- When `{plan_file}` is set, always write findings to it before offering action choices.
-- Never change a plan's `status`. The build leaves it at `built`; only the user marks a ticket done.
+- For an explicitly read-only assessment, report the findings, evidence, open decisions and remaining risks in chat and stop here. Leave code, plans, tickets and deferred work untouched.
+- Otherwise, when `{plan_file}` is set, write findings to it before offering action choices.
+- Never change a plan's `status`. The user or an authorized orchestrator accepts the work.
 - `{triage_file}` is the source for every finding below: its verdict, evidence, route, options, and rejection reason. Render from it, not from memory.
 {% if not workflow.interactive %}
 - No human can answer during this run: never ask and never HALT. The report text is the deliverable -- everything a reader must act on is in it, not only in files the run writes.

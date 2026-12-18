@@ -19,7 +19,7 @@ You reach this step from step 2, or from step 1 when resuming a plan whose `rout
 
 ### Implement
 
-If intent gaps remain, present each as a numbered question with its options and what each option means, HALT for the human's answers, and fold the answers into the Intent.
+Check the plan against governing sections and holds. HALT on conflict or missing intent. Record the question and its owner in `## Implementation Notes`. Resume only with a settled answer and explicit approval for any changed intent.
 
 Capture `baseline_revision` (current HEAD, or `NO_VCS` if version control is unavailable) into `{plan_file}` frontmatter before making any changes. If `baseline_revision` already holds a value (resumed run), preserve it.
 
@@ -97,6 +97,8 @@ For each group:
 {% endif %}
 
 ### Finalize Plan
+
+Check the latest decision against the actual change. Verify any patched behavior. If a hold applies, a decision conflicts or required build proof is missing, HALT and return the issue, owner and next check before marking built.
 
 Update `{plan_file}`:
 

@@ -12,6 +12,8 @@
 
 ### Mark Plan Built
 
+Check the latest governing decision against the actual change. Close required build verification gaps, including any hidden by deferral. Report acceptance-only checks to the lead. If a hold, conflict or missing proof remains, HALT and return the issue, owner and next check.
+
 In `{plan_file}`, tick `- [x]` every completed execution task (keep existing `[x]` ticks); leave only unfinished tasks `[ ]` and name them in the summary. Then change `{plan_file}` status to `built` in the frontmatter.
 
 ### Commit and Complete

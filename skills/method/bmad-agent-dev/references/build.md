@@ -25,15 +25,15 @@ A local commit, never pushed, and the plan at `built`, with a `## Review Triage 
 
 ## Resuming and another pass
 
-Give `bmad-build` the ticket or the plan again and it continues from the plan's `status`: `draft` at planning, `ready-for-dev` or `in-progress` at implementation, `in-review` or `built` at review. So a `built` plan handed back is another review pass, at the depth the invocation names. A `done` plan is read as context for new work, so another pass on it is `bmad-code-review`.
+Give `bmad-build` the ticket or the plan again and it continues from the plan's `status`: `draft` at planning, `ready-for-dev` or `in-progress` at implementation, `in-review` or `built` at review. Use full Build for an `in-review` or `built` plan. A pinned oneshot hands it back without changes. A `done` plan is read as context for new work, so another pass on it is `bmad-code-review`.
 
 ## When it goes wrong
 
-- Questions keep exposing contradictions, or the goals keep multiplying: the work is more than one story. Stop and take it to Sofia.
-- The review loop stops after five rounds: the plan or the intent is weak, and more passes will not fix that.
+- A failed fix stays with the builder while the required behavior holds. Compare the last assumption with the new evidence before another repair. At the repair limit, stop for the user.
+- If the intended outcome or shared guarantee changes, ask the user to settle scope and take affected tickets to Sofia for `REPLAN`. Return the resolution to active builders for reconciliation and renewed approval.
 
 ## Hand back
 
-After the build's own summary, name the next ready ticket, for a fresh session.
+For unresolved work, return the owner, release condition and next check. When the build finishes, name the next eligible ticket for a fresh session.
 
 {{ workflow.build_after }}

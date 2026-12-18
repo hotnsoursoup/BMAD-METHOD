@@ -21,4 +21,4 @@ related: [method/review-choices, method/ticketing-and-epics]
 
 - Target ~500 changed lines (excluding tests) per fresh session; split independent goals rather than shipping half-wired placeholders.
 - Built-in review defaults to `quick` (one lens); `thorough` runs four independent lenses (`method/review-choices`). Advances plan `status` to `built` so the user or orchestrator marks `done`.
-- **Midstream pivots/blockers:** Start a fresh chat with Sofia (`bmad-agent-po`) to `REPLAN` ("this changed, what now") rather than patching future stories ad hoc.
+- **Recovery.** Direct plan resumes check the live ticket, governing context and holds. For repeated failures, compare the failed assumption with fresh evidence before another repair. Keep local fixes in Build. Return a changed shared decision to Sofia (`REPLAN`) and the affected builders. The user approves changes to intent. A pinned oneshot hands `in-review` and `built` plans back for full Build review.

@@ -10,14 +10,26 @@ plan_file: '' # set at runtime before leaving this step
 - This step resolves workflow state, loads relevant existing evidence, applies the VCS and scope gates, and selects the plan path. Do not conduct an intent interview here.
 - **EARLY EXIT** means: stop this step immediately — do not read or execute anything further here. Read and fully follow the target file instead. Return here ONLY if a later step explicitly says to loop back.
 
-## Intent check (do this first)
+## Current decision
+
+On every resume, including a direct plan path, check before any EARLY EXIT or status change. Honor blocked and dropped stops first.
+
+For a nonempty `ticket` in the plan, use `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find <owning container or backlog folder> <ticket>` unless already resolved this run. Require the same plan path. Read the current ticket, epic and relevant companions.
+
+If the link fails or a hold applies to this work, HALT and report why.
+
+For new and resumed work, compare the plan with the assignment, checkout and current governing sections, even if paths and IDs match. Apply updated instructions within their scope. Test a reported diagnosis against evidence.
+
+If the work relies on a superseded decision or lacks permission, HALT and give the user or lead the discrepancy, owner and evidence needed to resume. After explicit renegotiation, record the change and source in `## Plan Change Log`. Revise only the affected intent with the user and renew approval through full planning. If pinned to oneshot, hand back for a full run.
+
+## Intent check
 
 Before listing artifacts, resolve existing workflow state in this order. Skip the remaining checks as soon as a branch applies. A freeform request is starting intent even when it is brief; do not ask the user to restate it.
 
 1. Explicit argument
    Did the user pass a specific file path, plan name, or clear instruction this message?
    - It names a ticket from the tree when it gives a ref such as `1.2`, a ticket file's name, or words the user offers as a ticket's title, or points to a file whose frontmatter `type` is `story`, `spike`, or `bug`, whatever its `status`. Resolve a named ticket's plan, entry, and prerequisites with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find <ref>`; for a ticket file, pass its folder before its file name. Non-zero exit → show its error and HALT. Otherwise follow **Ticket resolution** (below).
-   - If it points to a file that matches the plan template (has `status` frontmatter with a recognized value: draft, ready-for-dev, in-progress, in-review, built, done, blocked, or dropped) → set `plan_file`, then **EARLY EXIT** to the appropriate step: `draft` → `{{ rendered("step-02-plan.md") }}`, {% if workflow.route == "oneshot" %}`ready-for-dev`/`in-progress` → `{{ rendered("step-oneshot.md") }}`{% elif workflow.route == "full" %}`ready-for-dev`/`in-progress` → `{{ rendered("step-03-implement.md") }}`, `in-review`/`built` → `{{ rendered("step-04-review.md") }}`{% else %}`ready-for-dev`/`in-progress` → `{{ rendered("step-03-implement.md") }}` (or `{{ rendered("step-oneshot.md") }}` when `route` is `oneshot`), `in-review`/`built` → `{{ rendered("step-04-review.md") }}`{% endif %}. For `done`, ingest as context and proceed to INSTRUCTIONS — do not resume. For `blocked`, show its `blocked_reason`, or its `## Auto Run Result` when that is empty, and HALT. For `dropped`, say the ticket was dropped and HALT.
+   - If a plan has a recognized `status`, set `plan_file` and use **Resume a plan** below.
    - Anything else (a ticket file whose `type` is `initiative` or `epic`, intent files, external docs, planning documents, descriptions) → ingest it in full as starting intent and proceed to INSTRUCTIONS. Do not attempt to infer a workflow state from it.
 
 2. Recent conversation or branch
@@ -36,13 +48,30 @@ Before listing artifacts, resolve existing workflow state in this order. Skip th
      - Resume one of the listed plans
      - **Next entry** — when branch 3 found a `ready_to_start` row with no `status`, the first one: run `find <ref>` with its `ref` and follow **Ticket resolution**
      - **New** — start new work
-     If `draft` selected: Set `plan_file`. **EARLY EXIT** → `{{ rendered("step-02-plan.md") }}` (resume planning from the draft)
-     If `ready-for-dev` or `in-progress` selected: Set `plan_file`. **EARLY EXIT** → {% if workflow.route == "oneshot" %}`{{ rendered("step-oneshot.md") }}`{% elif workflow.route == "full" %}`{{ rendered("step-03-implement.md") }}`{% else %}`{{ rendered("step-03-implement.md") }}` (or `{{ rendered("step-oneshot.md") }}` when `route` is `oneshot`){% endif +%}
-{% if workflow.route != "oneshot" %}
-     If `in-review` selected: Set `plan_file`. **EARLY EXIT** → `{{ rendered("step-04-review.md") }}`
-{% endif %}
+     To resume, set `plan_file` and use **Resume a plan**.
      If the user chooses **New**: proceed to INSTRUCTIONS
    - Unformatted plan or intent file lacking `status` frontmatter? → Suggest treating its contents as the starting intent. Do NOT attempt to infer a state and resume it.
+
+### Resume a plan
+
+For `blocked`, show the reason or `## Auto Run Result` and HALT. For `dropped`, report it and HALT. For `done`, ingest it as context for new work and proceed to INSTRUCTIONS. For an active plan, apply **Current decision** before routing.
+
+For a handoff from Auto, preserve the `<intent-contract>`, baseline and history. A builder can prepare a revised draft outside the blocked run with the user's authorization. Get the new intent approved before implementation.
+
+**EARLY EXIT** by status.
+
+- `draft` → `{{ rendered("step-02-plan.md") }}`
+{% if workflow.route == "oneshot" %}
+- `ready-for-dev` or `in-progress` → `{{ rendered("step-oneshot.md") }}`
+- `in-review` or `built` → HALT. Hand back the same plan for a full Build review. Leave implementation and status untouched.
+{% else %}
+{% if workflow.route == "full" %}
+- `ready-for-dev` or `in-progress` → `{{ rendered("step-03-implement.md") }}`
+{% else %}
+- `ready-for-dev` or `in-progress` → `{{ rendered("step-03-implement.md") }}`, or `{{ rendered("step-oneshot.md") }}` when the plan's route is `oneshot`
+{% endif %}
+- `in-review` or `built` → `{{ rendered("step-04-review.md") }}`
+{% endif %}
 
 ### Ticket resolution
 
@@ -50,9 +79,9 @@ This runs on the output of `tickets.py find` for one ticket. Read `story_file` i
 
 Do not re-read `sources:` (the ticket already distills them). Read the `References` and `companions:` relevant to this change (such as UX `DESIGN.md`, `EXPERIENCE.md`, mockups, and architecture contracts), and follow a container's `parent:` only when the epic defers something upward.
 
-Never write to a ticket file, and never run `pull` or `mark`. The one exception: when this build leaves something a later ticket of the same epic must act on, add one line naming it with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" note <find's folder> <entry id> "<note>"`, and tell the user.
+Never write to a ticket file, and never run `pull` or `mark`. The one exception: when this build leaves something a later ticket of the same epic must act on, add one line naming it with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" note <find's folder> <entry id> "<note>"`, and tell the user. Only `note` unstarted tickets. For work already started, tell the lead which assumption changed and which builder needs it.
 
-- When the file at find's `plan` exists on disk, treat it as a plan file the user named and follow branch 1's plan-file rule (set `plan_file`, **EARLY EXIT** by its status).
+- When the file at find's `plan` exists on disk, set `plan_file` to that path and use **Resume a plan**.
 - Otherwise set `plan_file` to find's `plan`; the plan's frontmatter carries `ticket` set to find's `id`, or to the stem of find's `story_file` when `id` is null, never its `ref`. Proceed to INSTRUCTIONS, skipping step 5.
 
 ## INSTRUCTIONS

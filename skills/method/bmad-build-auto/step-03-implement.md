@@ -14,6 +14,8 @@ Verify `{plan_file}` resolves to a non-empty path and the file exists on disk. I
 
 ## INSTRUCTIONS
 
+Compare the plan with the current governing sections and holds. On a conflict here or reported by the implementer, HALT with status `blocked` and blocking condition `decision pending`. Name the conflict, owner and evidence needed to resume. Preserve code and the original baseline.
+
 ### Baseline
 
 Capture `baseline_revision` (current HEAD, or `NO_VCS` if version control is unavailable) into `{plan_file}` frontmatter before making any changes. When `baseline_revision` already holds a value (resuming or repairing this run), preserve it.
@@ -33,7 +35,7 @@ Stop if the intent left out something the user would notice in the result. Recor
 {% if workflow.route != "oneshot" %}
 #### Full (`route: full`, or a legacy plan with no route)
 
-Substitute the runtime placeholders (e.g. `{plan_file}`) into the implementation handoff below, then follow it verbatim. Do not add parent-authored goal restatements, file lists, ownership boundaries, or acceptance criteria to the handoff — the plan is the subagent's sole source of truth. If the handoff conflicts with the plan, HALT with status `blocked` and blocking condition `handoff conflicts with plan`, and include both conflicting passages.
+Substitute the runtime placeholders (e.g. `{plan_file}`) into the implementation handoff below, then follow it verbatim. Do not add parent-authored goal restatements, file lists, ownership boundaries, or acceptance criteria to the handoff — the plan and its governing context carry the assignment. If the handoff conflicts with the plan, HALT with status `blocked` and blocking condition `handoff conflicts with plan`, and include both conflicting passages.
 
 {{ workflow.implementation_handoff }}
 

@@ -21,6 +21,7 @@ To HALT with a final status and optional blocking condition. The halts `blocked 
 
      # BMad Build Auto Result
 
+     Assignment: <requested ticket, plan path or bounded goal>
      Status: <final status>
      Blocking condition: <blocking condition, if any>
      ```

@@ -24,5 +24,5 @@ related: [method/implementation-skills, method/review-choices, method/multi-engi
 | `built` / `done` | Runs a fresh follow-up review pass. |
 | `blocked` | Halts immediately; inspect `blocked_reason` / `Auto Run Result`, fix cause, then reset via `tickets.py mark <ref> <status>` before retrying. |
 
-- **Intent-gap halt:** Saves a patch beside the plan and reverts code. Apply patch and mark `in-review` if intent matches, or fix the ticket and restart.
+- **Recovery.** The lead checks the current plan or fallback, owner and release condition. A superseded decision blocks affected work. A stalled repair needs a different check or approach. A review intent gap saves the attempted change as a patch. Reconcile approved intent before clearing a block, then verify a matching patch before review or return to planning.
 - **Post-run checks:** Inspect `status` (`built` awaits human/orchestrator `done`), `followup_review_recommended`, `risk`, and `deferred` frontmatter. Commit is local only. Run `bmad-retrospective` once all epic tickets finish.

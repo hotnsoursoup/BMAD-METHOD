@@ -80,5 +80,5 @@ Work starts at the lowest level that holds it and moves up when it proves bigger
 
 ## Where review and retrospective write
 
-- `bmad-code-review` appends a `## Code Review` section to the reviewed ticket's plan. Each run adds a dated block with that run's findings. Deferred findings go into the same block.
+- An explicitly read-only assessment stays in chat. Otherwise `bmad-code-review` appends a `## Code Review` section to the reviewed ticket's plan. Each run adds a dated block with that run's findings. Deferred findings go into the same block.
 - `bmad-retrospective` runs `tickets.py trace` alongside git evidence, checks shipped `REQ`, `INV`, and `OKR` measurement coverage, and writes `epic-<slug>-retrospective.md` in the epic folder, beside the epic file and outside its `tickets/` folder, with `verdict` in its frontmatter. Outside the tree it writes only the decision records the user approves (each one concise ASD-STE100 paragraph beside the code it governs or in the decisions folder when system-wide, and only in interactive runs). It does not edit the epic file. Closing the epic is still `bmad-agent-po`'s closure check, confirmed by the user.

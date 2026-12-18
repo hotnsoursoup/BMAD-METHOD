@@ -48,7 +48,9 @@ One invocation accepts exactly one of four input shapes:
 
 ## Resume Routing Table
 
-When invoked with an existing plan path or a ticket whose plan file already exists, step 1 routes immediately from the plan's frontmatter `status`:
+On the workspace branch, step 1 honors blocked and dropped stops first. For other ticketed plans, including a direct plan path, it resolves the current ticket and checks the plan path, checkout, holds and governing decisions before routing. A failed match or applicable hold leaves the plan intact and sends the reason to a fallback result.
+
+After these checks, the plan's frontmatter `status` selects the step.
 
 | Existing `status` | Entry step or action |
 | --- | --- |
@@ -106,7 +108,7 @@ At completion or halt on an existing plan (except `blocked plan supplied` and `d
 
 ### Fallback Result Artifact
 
-If a run halts before a valid `plan_file` exists and either no ticket was resolved or `tickets.py mark` failed, the workflow writes a fallback artifact at `{output_folder}/{active_initiative}/bmad-build-auto-result-<slug-or-timestamp>.md` (or in `{output_folder}/` when no initiative is active):
+If a run cannot safely write a plan because of a mismatched ticket, an applicable hold or a conflict with completed work, or it halts without a plan and cannot mark the ticket, the workflow writes a fallback artifact at `{output_folder}/{active_initiative}/bmad-build-auto-result-<slug-or-timestamp>.md` (or in `{output_folder}/` when no initiative is active):
 
 ```markdown
 ---
@@ -115,6 +117,7 @@ status: blocked
 
 # BMad Build Auto Result
 
+Assignment: <requested ticket, plan path or bounded goal>
 Status: blocked
 Blocking condition: unclear intent
 ```
@@ -145,6 +148,8 @@ Standard blocking conditions recorded in `blocked_reason` and `## Auto Run Resul
 - `matrix test audit failed`
 - `implementation verification failed`
 - `patch verification failed`
+- `decision pending` when an existing instruction or decision conflicts with the work
+- `review repair stalled` when the same failure recurs without evidence for a different repair
 - `review repair loop exceeded 5 iterations (non-convergence)`
 - `finalization left repository dirty`
 - `blocked plan supplied`
@@ -177,19 +182,20 @@ deferred:
 When Step 4 review halts on `intent gap`:
 
 1. `bmad-build-auto` saves the attempted working-tree changes as a `.patch` file beside `{plan_file}` (same stem, `.patch` replacing `.md`) and records its path in `## Review Triage Log` and the halt output.
-2. The working tree is reverted to `{baseline_revision}` and the plan is marked `blocked` with `intent gap` and the unresolved questions.
-3. After inspecting the patch and resolving the intent question:
-   - If the attempted reading was wrong, update the ticket or `<intent-contract>`, clear the block with `tickets.py mark <ref> draft`, and re-dispatch.
-   - If the attempted reading was correct, update `<intent-contract>` so the intent is explicit, apply the saved patch with `git apply <plan-stem>.patch`, set status to `in-review` via `tickets.py mark <ref> in-review` (which clears `blocked_at` and `blocked_reason`), and re-dispatch to resume directly at review instead of re-implementing from scratch.
+2. The worker reverts only the attempted code changes, records the unresolved questions and marks the plan `blocked`. Earlier stops can occur without a patch.
+3. The lead obtains the user's decision. If a shared rule changes, Sofia maps affected work through `REPLAN`. The builder reconciles the approved answer with the plan outside the unattended run, records the reason in the Plan Change Log and retains the baseline and attempt history.
+4. Check that any owner holds are released. Restore a matching patch only after checking the baseline and applicability, then verify the result before resuming at `in-review`. If the solution must change, resume at `draft` with the revised intent approved.
 
-To retry any other `blocked` ticket after fixing its cause, run `tickets.py mark <ref> <resume-status>` (or delete a frontmatter-only stub plan to start fresh).
+Use `tickets.py mark <ref> <resume-status>` on the repo store after resolving the cause. Clearing a block leaves the old intent and repair count intact.
 
 ## Orchestrator Responsibilities
 
 - Dispatch one ticket (`ticket <ref>`) or one bounded intent per invocation.
 - Pass the same ticket ref (or standalone plan path) on resume so halts update `blocked_reason` on the same plan.
 - Read terminal state from plan frontmatter (`status`, `blocked_reason`, `followup_review_recommended`, `deferred`, `warnings`) or the fallback result file rather than parsing chat prose.
-- Identify a ticket's commit range with `<baseline_revision>..<next ticket's baseline_revision>` (or `<baseline_revision>..HEAD` when no later ticket has started).
+- Wait for finalization. Check the actual commit range in the assigned checkout. An intermediate `built` write or a neighboring ticket's baseline alone cannot establish what shipped.
+- On a changed contract, use `tickets.py trace <container> --changed-context <project-relative path>` to find possible consumers. Include active builders and callers outside the ticket tree. Continue unaffected work within the run's limits.
+- Before accepting, verify the changed behavior on the delivered revision and resolve outstanding required checks, including any deferred finding that challenges them.
 - Call `tickets.py mark <ref> done` (or move the card via Sofia on tracker stores) once a `built` ticket is accepted.
 - Enforce `plan_checkpoint` and `done_checkpoint` externally.
-- Treat `blocked` as a routing signal for human escalation or spec repair, not merely a crash.
+- For each block, identify the decision or evidence needed, its owner and the condition for retry. A repeated failure needs a new explanation and a distinguishing check.

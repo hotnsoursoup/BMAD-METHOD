@@ -16,6 +16,8 @@ Verify `{plan_file}` resolves to a non-empty path and the file exists on disk. I
 
 ## INSTRUCTIONS
 
+Compare the plan with the current governing sections and holds. On a conflict here or reported by the implementer, HALT and give the user or lead the discrepancy, owner and evidence needed to resume. Preserve approved intent until the user renegotiates it.
+
 ### Baseline
 
 Capture `baseline_revision` (current HEAD, or `NO_VCS` if version control is unavailable) into `{plan_file}` frontmatter before making any changes. If `baseline_revision` already holds a value (resumed run), preserve it — never overwrite it.
@@ -28,7 +30,7 @@ Execute the implementation handoff below: substitute the runtime placeholders (e
 
 {{ workflow.implementation_handoff }}
 
-Do not add goal restatements, file lists, ownership boundaries, investigation detail, acceptance criteria, or CLAUDE.md/house-style rules to the dispatch — the plan is the subagent's sole source of truth, and that material already lives in it (investigation findings in its Code Map, the rest in the plan body). One line of sanctioned hedging belongs in the plan at planning time, not in the dispatch. If no subagents are available, implement directly from the plan. If the platform allows, keep the subagent available for re-engagement after it returns — step-04 may send it review fixes.
+Do not add goal restatements, file lists, ownership boundaries, investigation detail, acceptance criteria, or CLAUDE.md/house-style rules to the dispatch — the plan and its governing context carry the assignment, and that material already lives in it (investigation findings in its Code Map, the rest in the plan body). One line of sanctioned hedging belongs in the plan at planning time, not in the dispatch. If no subagents are available, implement directly from the plan. If the platform allows, keep the subagent available for re-engagement after it returns — step-04 may send it review fixes.
 
 The handoff directs the subagent to load the plan's `context:` files itself, so never pre-load and paste those files into the dispatch. Only when you implement directly (no subagent available) do you load a non-empty `context:` list yourself before starting.
 
